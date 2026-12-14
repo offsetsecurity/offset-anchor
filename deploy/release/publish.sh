@@ -31,6 +31,10 @@ cp "$files/offset-$id-$version-linux-x64.tar.gz" "$out/" 2>/dev/null || true
 cp "$files/offset-$id-$version-linux-x64.tar.gz.sha256" "$out/" 2>/dev/null || true
 cp "$files/$winname-$version-setup.exe" "$out/" 2>/dev/null || true
 
+# The list of what is inside, and of the cryptography used. No "|| true": a
+# release without them does not go out.
+cp "$files/sbom-offset-$id-$version.cdx.json" "$files/cbom-offset-$id-$version.cdx.json" "$out/"
+
 # What a Docker customer needs and cannot get anywhere else. These files were
 # only inside the Linux tarball and this repository, so somebody on Windows
 # running Docker had the image and nothing to start it with: the product needs

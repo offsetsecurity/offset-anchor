@@ -34,6 +34,17 @@ The **Release** workflow (`.github/workflows/release.yml`):
 
 It takes about half an hour, most of it the Windows and Linux builds.
 
+## SBOM and CBOM
+
+Every release page carries `sbom-offset-anchor-<version>.cdx.json` and
+`cbom-offset-anchor-<version>.cdx.json` (CycloneDX 1.6), made from the image
+that was just built by `deploy/release/inventory.py`. If either cannot be made,
+nothing is published. When the script says a source line is no longer there,
+read what changed and correct its cryptography list.
+
+To make them by hand: `CONTAINER=podman python deploy/release/inventory.py
+<version> <image> <out-dir>`.
+
 ## Choosing a version
 
 `vMAJOR.MINOR.PATCH`, always three numbers, always going up.

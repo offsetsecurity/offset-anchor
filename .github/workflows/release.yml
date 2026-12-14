@@ -125,6 +125,33 @@ jobs:
           name: images-${{ matrix.product }}
           path: out/images-${{ matrix.product }}.json
 
+  # What is inside the image that was just pushed (SBOM) and every use of
+  # cryptography (CBOM). The publish job needs both, so a release cannot go out
+  # without them.
+  inventory:
+    name: SBOM and CBOM (anchor)
+    needs: [version, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker pull "$IMAGE" && python3 deploy/release/inventory.py "$VERSION" "$IMAGE" dist/bom
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          IMAGE: ${{ env.REGISTRY }}/offset-anchor:${{ needs.version.outputs.version }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bom-anchor
+          path: dist/bom/*.cdx.json
+          if-no-files-found: error
+
   linux:
     name: Linux (${{ matrix.product }})
     needs: [version, test]
@@ -182,7 +209,7 @@ jobs:
 
   publish:
     name: Sign and publish
-    needs: [version, docker, linux, windows]
+    needs: [version, docker, inventory, linux, windows]
     runs-on: ubuntu-latest
     # To write this repository's own releases. It used to need a token that
     # reached into another repository, which is a secret somebody has to
@@ -205,13 +232,13 @@ jobs:
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          # Only the three kinds of file a release is made of. The Docker build
+          # Only the four kinds of file a release is made of. The Docker build
           # action also uploads a build record per image, named
           # "<owner>~<repo>~XXXXXX.dockerbuild", and fetching those failed the
           # whole job on the first release and again on the second: the twelve
           # real files came down, then a build record gave up after five
           # retries and took the job with it. Nothing here reads them.
-          pattern: "{windows,linux,images}-*"
+          pattern: "{windows,linux,images,bom}-*"
           path: dist/release
           merge-multiple: true
 
