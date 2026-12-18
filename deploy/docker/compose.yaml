@@ -135,6 +135,12 @@ services:
       # Only whether it is set: the updater talks HTTPS to the application
       # when the application does.
       TLS_CERT_FILE: ${TLS_CERT_FILE:-}
+      # The request folder is mounted where the image already has that folder,
+      # owned by the application's user. Podman gives a new volume the owner
+      # of the folder it is first mounted on, and a folder the image does not
+      # have is root's: then the application could not write an update request
+      # and "Update" failed with a 500.
+      UPDATER_REQUEST_DIR: /app/updates/request
     healthcheck:
       disable: true
     volumes:
@@ -143,7 +149,7 @@ services:
       # recorded. When the updater runs compose it sets OFFSET_INSTALL_DIR to
       # this folder's path on the host, so every bind mount still points at it.
       - ${OFFSET_INSTALL_DIR:-.}:/install
-      - update-requests:/updates/request:ro
+      - update-requests:/app/updates/request:ro
       - update-status:/updates/status
       # For putting the database back if an update has to be rolled back.
       - ${OFFSET_DATA_DIR:+${OFFSET_DATA_DIR}/}data:/app/data
