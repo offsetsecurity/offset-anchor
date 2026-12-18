@@ -17,6 +17,15 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-18
+
+### Fixed
+- Installing with Docker Compose under Podman: the worker and the updater now start, because the application carries its own health check.
+- Installing with Docker Compose under Podman: Update in Settings no longer fails with an error, because the update request folder now belongs to the application.
+
+### Added
+- Every release now carries its software bill of materials (SBOM) and cryptography bill of materials (CBOM).
+
 ## [0.3.3] - 2026-12-09
 
 ### Security
