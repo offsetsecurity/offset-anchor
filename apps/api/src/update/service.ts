@@ -4,7 +4,7 @@ import { backupTo, query } from "../db/pool.js";
 import { pruneBackups } from "../backup/service.js";
 import { APP_VERSION } from "../version.js";
 import {
-  fetchRelease, isNewer, ReleaseError, TRUSTED_KEYS, type Release,
+  fetchRelease, isNewer, ReleaseError, TRUSTED_KEYS, type InstallKind, type Release,
 } from "./release.js";
 import {
   newRequestId, PRESENCE_FILE, readSmallJson, REQUEST_FILE, STATUS_FILE, writeJsonAtomic,
@@ -42,9 +42,6 @@ export interface UpdaterState {
 
 const SETTINGS_KEY = "updates.lastCheck";
 
-/** A Docker updater polls every 15 seconds; three minutes of silence means it has stopped. */
-const DOCKER_STALE_MS = 3 * 60_000;
-
 /** An in-progress state older than this is treated as abandoned, not as blocking. */
 const IN_PROGRESS_STALE_MS = 45 * 60_000;
 
@@ -64,9 +61,19 @@ async function latestRelease(): Promise<Release> {
   });
 }
 
+/**
+ * The kind of install this updater could update: Linux or Windows. A Docker
+ * install is updated by pulling the new image by hand, and "none" has no
+ * updater, so neither has a package to offer.
+ */
+function updatableKind(): InstallKind | null {
+  const kind = config.INSTALL_KIND;
+  return kind === "linux" || kind === "windows" ? kind : null;
+}
+
 function hasPackage(release: Release): boolean {
-  if (config.INSTALL_KIND === "none") return false;
-  return Boolean(release.products[config.PRODUCT]?.[config.INSTALL_KIND]);
+  const kind = updatableKind();
+  return kind !== null && Boolean(release.products[config.PRODUCT]?.[kind]);
 }
 
 export async function checkForUpdates(): Promise<CheckResult> {
@@ -117,14 +124,9 @@ export async function lastCheck(): Promise<CheckResult | null> {
 }
 
 export async function updaterState(): Promise<UpdaterState> {
-  if (config.INSTALL_KIND === "none") return { present: false, seenAt: null };
+  if (updatableKind() === null) return { present: false, seenAt: null };
   const p = await readSmallJson<UpdaterPresence>(join(config.UPDATE_STATUS_DIR, PRESENCE_FILE));
   if (!p || p.kind !== config.INSTALL_KIND) return { present: false, seenAt: null };
-  if (p.kind === "docker") {
-    const seen = p.seenAt ? Date.parse(p.seenAt) : Number.NaN;
-    const fresh = !Number.isNaN(seen) && Date.now() - seen < DOCKER_STALE_MS;
-    return { present: fresh, seenAt: p.seenAt ?? null };
-  }
   return { present: true, seenAt: p.seenAt ?? p.installedAt ?? null };
 }
 
@@ -144,16 +146,15 @@ const refuse = (message: string): never => {
  * is not the signed latest is a request nobody should act on.
  */
 export async function requestUpdate(version: string, requestedBy: string): Promise<UpdateRequest> {
-  if (config.INSTALL_KIND === "none") {
+  if (config.INSTALL_KIND === "docker") {
+    refuse("A Docker install is updated by pulling the new image: docker compose pull, then docker compose up -d.");
+  }
+  if (updatableKind() === null) {
     refuse("This copy was not installed with an updater, so it cannot update itself. Install the newer version with its installer.");
   }
   const updater = await updaterState();
   if (!updater.present) {
-    refuse(
-      config.INSTALL_KIND === "docker"
-        ? "The updater container is not running. Add COMPOSE_PROFILES=updates to .env, then run: docker compose up -d"
-        : "The updater for this install is missing. Reinstall with the latest installer to add it.",
-    );
+    refuse("The updater for this install is missing. Reinstall with the latest installer to add it.");
   }
 
   const status = await currentStatus();

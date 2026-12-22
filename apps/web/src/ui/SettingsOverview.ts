@@ -154,7 +154,8 @@ export function SettingsOverview({ state, hasExample }: { state: OverviewState; 
 
   const facts: [string, string, string, ("ok" | "bad")?][] = [
     ["Version", s.version, updateReady ? "A newer version is ready" : "Checks only when you press the button"],
-    ["Installed with", INSTALL[s.installKind] ?? s.installKind, "Updates from Settings → Updates"],
+    ["Installed with", INSTALL[s.installKind] ?? s.installKind,
+      s.installKind === "docker" ? "Update by pulling the new image" : "Updates from Settings → Updates"],
     ["Address", address, encrypted ? "Encrypted (HTTPS)" : "Plain HTTP, not encrypted", encrypted ? "ok" : "bad"],
     ["Time zone", s.timeZone, "Due dates and “today” follow this"],
     ["Last backup", s.backups.last ? when(s.backups.last.at) : "None yet",

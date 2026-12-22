@@ -29,10 +29,8 @@ and env.example is the settings to fill in.
 
      docker compose up -d
 
-   It downloads two images - the product and its updater - and starts three
-   containers. The updater is what lets an administrator install updates from
-   Settings later; delete the COMPOSE_PROFILES line from .env if your policy
-   does not allow a container access to the Docker socket.
+   It downloads the product's image and starts two containers: the
+   application and its background worker.
 
 5. Open it
 

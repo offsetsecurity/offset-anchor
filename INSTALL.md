@@ -733,7 +733,7 @@ installer, or pull the newer image.
 |---|---|
 | **Windows installer** | A task called *Offset … Updater* runs as SYSTEM and does the install. Untick **Let administrators install updates from Settings** during setup to leave it out. If the product does not run as a background service, start it again after updating |
 | **Linux installer** | A service, `offset-<product>-updater`, starts when an update is requested, installs it as root, and stops |
-| **Docker** | An `updater` container, started alongside the product because `env.example` sets `COMPOSE_PROFILES=updates`. Delete that line from your `.env` if your policy does not allow a container access to the Docker socket; updates are then a pull and a restart by hand |
+| **Docker** | No one-click update. Take a backup, then in the install folder run `docker compose pull` and `docker compose up -d`. Settings → Updates still tells you when a newer version exists |
 | **Portable zip, or Docker built from source** | No one-click update. Use the newer zip, or `git pull` and rebuild |
 
 Whatever the kind, updating by running the newer installer still works too.

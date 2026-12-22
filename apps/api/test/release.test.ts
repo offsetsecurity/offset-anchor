@@ -18,19 +18,14 @@ import { makeKeys, sha256, signBody, startChannel, type Channel } from "./suppor
  * refused.
  */
 
-const DOCKER = {
-  image: "ghcr.io/offsetsecurity/offset-ascend",
-  digest: `sha256:${"a".repeat(64)}`,
-  updaterImage: "ghcr.io/offsetsecurity/offset-ascend-updater",
-  updaterDigest: `sha256:${"b".repeat(64)}`,
-};
+const LINUX = { url: "https://x.example/a.tgz", sha256: "c".repeat(64), size: 5 };
 
 const release = (over: Record<string, unknown> = {}) => ({
   schema: 1,
   version: "0.2.0",
   published: "2026-09-17T10:00:00Z",
   notes: "Better things.",
-  products: { ascend: { docker: DOCKER } },
+  products: { ascend: { linux: LINUX } },
   ...over,
 });
 
@@ -61,7 +56,7 @@ describe("signatures", () => {
   it("accepts a release signed with a trusted key", () => {
     const r = verifyRelease(body, signBody(body, keys), [keys.publicRaw]);
     expect(r.version).toBe("0.2.0");
-    expect(r.products["ascend"]?.docker?.digest).toBe(DOCKER.digest);
+    expect(r.products["ascend"]?.linux?.sha256).toBe(LINUX.sha256);
   });
 
   it("refuses a release changed by a single byte after signing", () => {
@@ -101,13 +96,16 @@ describe("manifest shape", () => {
     expect(validateRelease(r, { allowHttp: true }).products["ascend"]?.linux?.size).toBe(10);
   });
 
+  it("ignores a docker entry: a Docker install is updated by pulling the image", () => {
+    const r = validateRelease(release({ products: { ascend: { docker: { image: "x", digest: "y" }, linux: LINUX } } }));
+    expect(r.products["ascend"]).toEqual({ linux: LINUX });
+  });
+
   it("refuses anything an updater would act on that is malformed", () => {
     const bad = [
       release({ schema: 2 }),
       release({ version: "0.2.0; rm -rf /" }),
-      release({ products: { "../ascend": { docker: DOCKER } } }),
-      release({ products: { ascend: { docker: { ...DOCKER, digest: "latest" } } } }),
-      release({ products: { ascend: { docker: { ...DOCKER, image: "evil.example/x --privileged" } } } }),
+      release({ products: { "../ascend": { linux: LINUX } } }),
       release({ products: { ascend: { linux: { url: "https://x.example/a", sha256: "short", size: 1 } } } }),
       release({ products: { ascend: { windows: { url: "https://x.example/a", sha256: "c".repeat(64), size: -1 } } } }),
     ];

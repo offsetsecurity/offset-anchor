@@ -17,6 +17,9 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ## [Unreleased]
 
+### Removed
+- Docker installs no longer have an updater container, and Settings → Updates no longer installs updates on Docker. To update, take a backup, then run `docker compose pull` and `docker compose up -d`. Settings → Updates still tells you when a newer version exists. The Linux and Windows installers are not changed.
+
 ## [0.3.4] - 2026-12-18
 
 ### Fixed
