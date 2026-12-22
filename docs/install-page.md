@@ -104,12 +104,10 @@ The short version, for somebody who knows Docker already:
 3. Change `HTTP_PORT` and `PUBLIC_URL` together if 8080 is taken
 4. `docker compose up -d`
 
-That pulls two images - the product and its updater - and starts three
-containers.
+That pulls the product's image and starts two containers.
 
 ```
 ghcr.io/offsetsecurity/offset-anchor
-ghcr.io/offsetsecurity/offset-anchor-updater
 ```
 
 Your data lives in a Docker volume, not in that folder, so it survives

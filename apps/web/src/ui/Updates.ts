@@ -118,7 +118,8 @@ export function Updates(): VNode {
   }
 
   const status = data.status;
-  const canInstall = data.installKind !== "none";
+  const isDocker = data.installKind === "docker";
+  const canInstall = data.installKind !== "none" && !isDocker;
 
   return html`
     <div class="card pad">
@@ -172,7 +173,14 @@ export function Updates(): VNode {
             </p>
             ${check.notes ? html`<pre class="update-notes">${check.notes}</pre>` : null}
 
-            ${!canInstall
+            ${isDocker
+              ? html`<div class="muted">
+                  <p>A Docker install is updated by pulling the new image. In the folder with compose.yaml, run:</p>
+                  <pre class="update-notes">docker compose pull
+docker compose up -d</pre>
+                  <p>Take a backup first (Settings → Backups). Your data is kept.</p>
+                </div>`
+              : !canInstall
               ? html`<p class="muted">
                   This copy was not installed with an updater, so it cannot update itself.
                   Install ${check.latest} with its installer; your data is kept.
@@ -184,9 +192,7 @@ export function Updates(): VNode {
                 </p>`
               : !data.updater.present
               ? html`<p class="muted">
-                  ${data.installKind === "docker"
-                    ? "The updater container is not running. Add COMPOSE_PROFILES=updates to .env, then run docker compose up -d."
-                    : "The updater for this install is missing. Run the latest installer once to add it."}
+                  The updater for this install is missing. Run the latest installer once to add it.
                 </p>`
               : null}
           </div>`

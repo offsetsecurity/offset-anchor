@@ -245,18 +245,19 @@ at the left should end with `Anchor>`. If not:
 give it a few minutes on a normal connection. You will see lines of progress
 bars scrolling past.
 
-**6.5** When it finishes you see three lines ending in **Started**, something
+**6.5** When it finishes you see two lines ending in **Started**, something
 like:
 
     Container offset-anchor-app-1      Started
     Container offset-anchor-worker-1   Started
-    Container offset-anchor-updater-1  Started
 
 That is it. The product is running.
 
-**What those three are:** the first is the product itself. The second does
-the quiet jobs - reminder emails, nightly backups. The third installs
-updates later, when you ask it to.
+**What those two are:** the first is the product itself. The second does
+the quiet jobs - reminder emails, nightly backups.
+
+**Updating later:** take a backup, then in the same folder run
+`docker compose pull` and `docker compose up -d`. Your data is kept.
 
 ---
 
@@ -350,14 +351,13 @@ remembering to change both lines.
 **"pull access denied" or "repository does not exist"**
 
 Your `.env` is naming an image that cannot be reached. Open it and check
-these two lines are exactly as shipped:
+this line is exactly as shipped:
 
     OFFSET_IMAGE=ghcr.io/offsetsecurity/offset-anchor:latest
-    OFFSET_UPDATER_IMAGE=ghcr.io/offsetsecurity/offset-anchor-updater:latest
 
 **The page will not load in the browser**
 
-Check it is running with `docker compose ps`. All three should say **Up**.
+Check it is running with `docker compose ps`. Both should say **Up**.
 If one says **Exited**, look at why:
 
     docker compose logs app

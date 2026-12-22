@@ -86,7 +86,6 @@ flowchart TB
   subgraph compose["Compose project offset-PRODUCT"]
     app["app<br/>API and screens"]
     worker["worker<br/>same image"]
-    updater["updater<br/>profile: updates"]
   end
   subgraph volumes["Named volumes"]
     data[("data")]
@@ -95,12 +94,9 @@ flowchart TB
     logs[("logs")]
   end
   certs["certs folder<br/>cert.pem, key.pem"]
-  sock["Docker socket"]
   app --> data & evidence & backups & logs
   worker --> data & evidence & backups & logs
   certs -. read-only .-> app
-  updater --> sock
-  updater -. rollback .-> data
 ```
 
 Node terminates TLS itself when `TLS_CERT_FILE` and `TLS_KEY_FILE` are set;
@@ -174,6 +170,9 @@ Settings → Updates (admin)          updater (privileged, no web page)
                          status  ◀──  installs, health-checks, rolls back
 ```
 
+Docker installs have no updater. Settings → Updates still checks and says when a
+newer version exists; the administrator pulls the new image by hand.
+
 The application and the updater share `apps/api/src/update/release.ts`
 (signature, manifest shape, versions) and `update/files.ts` (the handoff), and
 neither file imports config: an updater must never read the application's
@@ -181,7 +180,6 @@ settings, which on Linux the application can write.
 
 | Track | Updater | Request folder | Status folder | Trust settings |
 |---|---|---|---|---|
-| Docker | `updater` container, Docker socket | volume, read-only to it | volume, read-only to the app | its own environment |
 | Linux | `offset-<p>-updater.service`, root, oneshot | `/var/lib/offset-<p>/updates/request` | `/var/lib/offset-<p>/update-status` (root:app 0750) | `/etc/offset-<p>/updater.json` |
 | Windows | `<Product> Updater` task, SYSTEM, every minute | `ProgramData\…\<Product>\updates\request` | `ProgramData\…\<Product> updater\status` (users read) | `updater.json` beside `node.exe` |
 

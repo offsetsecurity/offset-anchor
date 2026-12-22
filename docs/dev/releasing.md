@@ -21,7 +21,7 @@ The **Release** workflow (`.github/workflows/release.yml`):
 
 1. Runs the full test suite. A failing test stops the release.
 2. Builds and pushes the Docker images for all four products to
-   `ghcr.io/offsetsecurity`: the application and its updater.
+   `ghcr.io/offsetsecurity`: the application image.
 3. Builds the Linux tarballs, and the Windows installers.
 4. Writes `release.json`, naming every file by its SHA-256 and every image by
    its digest.
@@ -130,8 +130,7 @@ GitHub creates the container images as private. Customers' servers pull them
 without logging in, so each one has to be made public, once:
 
 GitHub → `offsetsecurity` profile → **Packages** → for each of
-`offset-anchor`, `offset-anchor-updater`, `offset-align`, `offset-align-updater`,
-`offset-assure`, `offset-assure-updater`, `offset-anchor`, `offset-anchor-updater`
+`offset-anchor`, `offset-align` and `offset-assure`
 → **Package settings → Change visibility → Public**.
 
 ## How installs trust a release
@@ -171,8 +170,7 @@ nothing to customers.
 2. Pick a version such as `0.1.0`.
    Press **Run workflow**. It takes a few minutes.
 3. The images are stored, private, as
-   `ghcr.io/offsetsecurity/offset-anchor:<version>` and
-   `ghcr.io/offsetsecurity/offset-anchor-updater:<version>`, each also
+   `ghcr.io/offsetsecurity/offset-anchor:<version>`, also
    tagged `latest`.
 
 To download them, the machine needs a GitHub token that can read packages:
@@ -182,7 +180,6 @@ GitHub → **Settings → Developer settings → Personal access tokens → Toke
 ```bash
 docker login ghcr.io -u <your GitHub username>
 docker pull ghcr.io/offsetsecurity/offset-anchor:<version>
-docker pull ghcr.io/offsetsecurity/offset-anchor-updater:<version>
 ```
 
 Paste the token when it asks for a password. Nothing appears as you paste;
@@ -190,7 +187,6 @@ press Enter. Then, in the install folder's `.env`, point the stack at them:
 
 ```
 OFFSET_IMAGE=ghcr.io/offsetsecurity/offset-anchor:<version>
-OFFSET_UPDATER_IMAGE=ghcr.io/offsetsecurity/offset-anchor-updater:<version>
 ```
 
 and run `docker compose up -d`. Customers do not install this way: they get
@@ -200,8 +196,9 @@ the published images once a release has been made.
 
 Point a test install at your own channel instead of GitHub:
 
-- **Docker:** in its `.env`, set `UPDATE_URL`, `UPDATE_TRUSTED_KEYS` (your test
-  public key) and, for a plain-HTTP test server, `UPDATE_ALLOW_HTTP=true`.
+- **Docker:** only the check can be tested. In its `.env`, set `UPDATE_URL`,
+  `UPDATE_TRUSTED_KEYS` (your test public key) and, for a plain-HTTP test
+  server, `UPDATE_ALLOW_HTTP=true`. Docker installs do not update themselves.
 - **Linux:** create `/etc/offset-anchor/updater.json` as root, with
   `{"url": "...", "trustedKeys": ["..."], "allowHttp": true}`, and set the same
   three `UPDATE_*` values in `/var/lib/offset-anchor/.env` for the screen.

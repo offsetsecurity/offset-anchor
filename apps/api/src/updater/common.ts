@@ -55,16 +55,6 @@ export async function loadSettings(file: string | null, product: string): Promis
   };
 }
 
-/** Settings for the Docker updater, which takes them from its own environment. */
-export function settingsFromEnv(env: NodeJS.ProcessEnv, product: string): UpdaterSettings {
-  const keys = (env["UPDATE_TRUSTED_KEYS"] ?? "").split(",").map((k) => k.trim()).filter(Boolean);
-  return {
-    url: env["UPDATE_URL"] || releaseUrlFor(product),
-    keys: keys.length ? keys : [...TRUSTED_KEYS],
-    allowHttp: env["UPDATE_ALLOW_HTTP"] === "true",
-  };
-}
-
 export class Logger {
   constructor(private readonly file: string) {}
 

@@ -46,15 +46,7 @@ Railway charges for hosting after its free credit runs out; Offset Anchor itself
 | Linux | `offset-anchor-<version>-linux-x64.tar.gz`, then `sudo ./install.sh anchor` |
 | Docker | `docker pull ghcr.io/offsetsecurity/offset-anchor` |
 
-On Docker, pull the updater beside it so an administrator can install updates
-from Settings:
-
-```bash
-docker pull ghcr.io/offsetsecurity/offset-anchor
-docker pull ghcr.io/offsetsecurity/offset-anchor-updater
-```
-
-Then copy `deploy/docker/env.example` to `.env`, fill in the two secrets it
+Copy `deploy/docker/env.example` to `.env`, fill in the two secrets it
 asks for, and run `docker compose up -d`.
 
 [INSTALL.md](INSTALL.md) covers installing properly: HTTPS, backups, ports and

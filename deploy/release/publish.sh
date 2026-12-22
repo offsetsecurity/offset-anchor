@@ -58,7 +58,6 @@ node deploy/release/make-manifest.mjs \
   --only "$id" \
   --base-url "https://github.com/$repo/releases/download/$tag" \
   --files "$out" \
-  --images images.json \
   --notes "$notes" \
   --out "$out/release.json"
 

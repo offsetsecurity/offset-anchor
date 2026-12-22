@@ -76,7 +76,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Application image
-        id: app
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
@@ -90,40 +89,6 @@ jobs:
             ${{ env.REGISTRY }}/offset-${{ matrix.product }}:latest
           push: true
           provenance: false
-
-      - name: Updater image
-        id: updater
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
-        with:
-          context: .
-          file: deploy/docker/Dockerfile
-          target: updater
-          build-args: |
-            PRODUCT=${{ matrix.product }}
-            APP_VERSION=${{ needs.version.outputs.version }}
-          tags: |
-            ${{ env.REGISTRY }}/offset-${{ matrix.product }}-updater:${{ needs.version.outputs.version }}
-            ${{ env.REGISTRY }}/offset-${{ matrix.product }}-updater:latest
-          push: true
-          provenance: false
-
-      # The manifest names images by the digest the registry returned, so
-      # nothing pushed later under the same tag can be installed in their place.
-      - name: Record digests
-        run: |
-          mkdir -p out
-          cat > "out/images-${{ matrix.product }}.json" <<JSON
-          {"${{ matrix.product }}": {
-            "image": "${{ env.REGISTRY }}/offset-${{ matrix.product }}",
-            "digest": "${{ steps.app.outputs.digest }}",
-            "updaterImage": "${{ env.REGISTRY }}/offset-${{ matrix.product }}-updater",
-            "updaterDigest": "${{ steps.updater.outputs.digest }}"
-          }}
-          JSON
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: images-${{ matrix.product }}
-          path: out/images-${{ matrix.product }}.json
 
   # What is inside the image that was just pushed (SBOM) and every use of
   # cryptography (CBOM). The publish job needs both, so a release cannot go out
@@ -238,7 +203,7 @@ jobs:
           # whole job on the first release and again on the second: the twelve
           # real files came down, then a build record gave up after five
           # retries and took the job with it. Nothing here reads them.
-          pattern: "{windows,linux,images,bom}-*"
+          pattern: "{windows,linux,bom}-*"
           path: dist/release
           merge-multiple: true
 
@@ -260,9 +225,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: |
-          # The digests the docker job recorded, one file per product,
-          # gathered into the one file the manifest builder reads.
-          node deploy/release/collect-images.mjs dist/release images.json
           bash deploy/release/publish.sh \
             "${{ needs.version.outputs.version }}" \
             "${GITHUB_REF_NAME}" \

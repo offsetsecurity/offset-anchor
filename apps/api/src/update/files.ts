@@ -12,7 +12,7 @@ import { parseVersion, type InstallKind } from "./release.js";
  *   status folder   written by the updater, read by the application
  *
  * The updater runs with far more privilege than the application: root on
- * Linux, SYSTEM on Windows, the Docker socket in a container. So everything it
+ * Linux, SYSTEM on Windows. So everything it
  * reads from the request folder is treated as hostile - a symlink, a huge
  * file, a version string with a path in it - and it never writes into a folder
  * the application can write to, because a privileged process writing through
@@ -51,9 +51,8 @@ export interface UpdateStatus {
 /**
  * Proof that an updater exists for this install.
  *
- * The application only offers the Update button when one does. A Docker
- * updater rewrites this on every poll, so a stale `seenAt` means it has
- * stopped; the Linux and Windows installers write it once.
+ * The application only offers the Update button when one does. The Linux and
+ * Windows installers write it once.
  */
 export interface UpdaterPresence {
   kind: InstallKind;

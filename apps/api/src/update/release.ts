@@ -19,7 +19,7 @@ import { rm } from "node:fs/promises";
  * Nothing is installed that the signature does not vouch for.
  */
 
-export type InstallKind = "docker" | "linux" | "windows";
+export type InstallKind = "linux" | "windows";
 
 export interface FileArtifact {
   url: string;
@@ -27,17 +27,7 @@ export interface FileArtifact {
   size: number;
 }
 
-export interface DockerArtifact {
-  /** Repository without tag or digest, e.g. ghcr.io/offsetsecurity/offset-ascend. */
-  image: string;
-  /** sha256:… — images are always pulled by digest, never by a movable tag. */
-  digest: string;
-  updaterImage: string;
-  updaterDigest: string;
-}
-
 export interface ProductRelease {
-  docker?: DockerArtifact;
   linux?: FileArtifact;
   windows?: FileArtifact;
 }
@@ -124,8 +114,6 @@ export function isNewer(candidate: string, current: string): boolean {
 export class ReleaseError extends Error {}
 
 const SHA256 = /^[0-9a-f]{64}$/;
-const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const IMAGE = /^[a-z0-9.-]+(:\d+)?(\/[a-z0-9._-]+)+$/;
 const PRODUCT = /^[a-z]{2,20}$/;
 
 function keyObject(raw: string) {
@@ -237,20 +225,8 @@ export function validateRelease(raw: unknown, { allowHttp = false } = {}): Relea
     const p = value as Record<string, unknown>;
     const out: ProductRelease = {};
 
-    if (p["docker"] !== undefined) {
-      const d = p["docker"] as Record<string, unknown>;
-      for (const [key, pattern] of [
-        ["image", IMAGE], ["digest", DIGEST], ["updaterImage", IMAGE], ["updaterDigest", DIGEST],
-      ] as const) {
-        if (typeof d?.[key] !== "string" || !pattern.test(d[key] as string)) fail(`${id} docker ${key}`);
-      }
-      out.docker = {
-        image: d["image"] as string,
-        digest: d["digest"] as string,
-        updaterImage: d["updaterImage"] as string,
-        updaterDigest: d["updaterDigest"] as string,
-      };
-    }
+    // A "docker" entry, written by releases up to 0.3.4, is ignored: a Docker
+    // install is updated by pulling the new image, not by this program.
     if (p["linux"] !== undefined) out.linux = checkFile(p["linux"], allowHttp, `${id} linux`);
     if (p["windows"] !== undefined) out.windows = checkFile(p["windows"], allowHttp, `${id} windows`);
     products[id] = out;
